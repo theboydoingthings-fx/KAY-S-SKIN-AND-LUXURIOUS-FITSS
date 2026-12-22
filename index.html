@@ -280,7 +280,8 @@ button[aria-busy=true]{opacity:.8;cursor:wait}
     <label>Notes (size, shade, etc.)<textarea name="notes" rows="2"></textarea></label>
     <div class="pay" id="payOpts">
       <strong style="font-size:.9rem">Payment method</strong>
-      <label><input type="radio" name="pay" value="Card" checked> Pay by card (secure payment page)</label>
+      <label><input type="radio" name="pay" value="Card" checked> Pay by card (Flutterwave secure page)</label>
+      <label><input type="radio" name="pay" value="Mobile money"> Mobile money (Flutterwave secure page)</label>
       <label><input type="radio" name="pay" value="Bank transfer"> Bank transfer</label>
       <label><input type="radio" name="pay" value="Pay once order is confirmed"> Pay once order is confirmed</label>
     </div>
@@ -318,8 +319,8 @@ const CONFIG = {
   currency: "$",
   /* Optional: your form endpoint (Formspree etc.) so orders arrive in your inbox automatically */
   orderEndpoint: "https://formsubmit.co/ajax/Getrudel535@gmail.com",   // on/off switch: the order is sent to every address in "email" above
-  /* Payment links created in your Stripe / PayPal dashboard */
-  cardPaymentLink: "",   // e.g. "https://buy.stripe.com/xxxx"
+  /* Paste your Flutterwave payment link between the quotes. Never put a secret key in this file. */
+  flutterwaveLink: "",
   bankDetails: "Bank: Standard Chartered | Account name: Gertrude Lungu | Account no: 0104316425500 | SWIFT code: SCBLZMLX"
 };
 const CATEGORIES = [
@@ -585,7 +586,8 @@ renderCart();
 
 /* checkout */
 const notes={
-  "Card":"You'll be sent to a secure card payment page after placing your order.",
+  "Card":CONFIG.flutterwaveLink?"After placing your order, tap Pay now to pay on Flutterwave's secure page.":"We'll send you a Flutterwave payment link once we confirm your order.",
+  "Mobile money":CONFIG.flutterwaveLink?"After placing your order, tap Pay now to pay by mobile money on Flutterwave's secure page.":"We'll send you a Flutterwave payment link once we confirm your order.",
   "Bank transfer":"Bank details: "+CONFIG.bankDetails,
   "Pay once order is confirmed":"You'll pay after we confirm your order."
 };
@@ -618,7 +620,8 @@ $("#form").addEventListener("submit",async e=>{
     sent=results.some(Boolean);
   }
   clearTimeout(timer);btn.disabled=cancel.disabled=false;btn.removeAttribute("aria-busy");btn.innerHTML=btnText;
-  const payUrl=f.pay==="Card"?CONFIG.cardPaymentLink:"";
+  const online=f.pay==="Card"||f.pay==="Mobile money",payUrl=online?CONFIG.flutterwaveLink:"";
+  if(sent&&payUrl){toast("Order sent. Opening secure payment page…");setTimeout(()=>location.assign(payUrl),1200);return}
   if(sent){cart=[];save();renderCart();e.target.reset()}
   $("#modal").classList.remove("show");
   const enc=encodeURIComponent(body);
@@ -627,7 +630,7 @@ $("#form").addEventListener("submit",async e=>{
   CONFIG.whatsapp.forEach((w,i)=>{h+=`<a class="btn alt" style="text-align:center" target="_blank" rel="noopener" href="https://wa.me/${w}?text=${enc}">Send order on WhatsApp (${CONFIG.phone[i]})</a>`});
   if(payUrl)h+=`<a class="btn" style="text-align:center" target="_blank" rel="noopener" href="${payUrl}">Pay now (${esc(f.pay)})</a>`;
   else if(f.pay==="Bank transfer")h+=`<div class="note">${esc(CONFIG.bankDetails)}</div>`;
-  else if(f.pay==="Card")h+=`<div class="note">We'll send you a secure ${esc(f.pay)} payment link once we confirm your order.</div>`;
+  else if(online)h+=`<div class="note">We'll send you a Flutterwave payment link once we confirm your order.</div>`;
   if(!sent)h+=`<button type="button" class="btn ghost" id="doneSent">I've sent my order, clear my cart</button>`;
   h+=`<button type="button" class="btn ghost" id="doneClose">Close</button></div>`;
   $("#doneBox").innerHTML=h;$("#done").classList.add("show");
